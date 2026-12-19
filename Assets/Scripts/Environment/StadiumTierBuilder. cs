@@ -1,0 +1,118 @@
+
+using UnityEngine;
+
+public class StadiumTierBuilder : MonoBehaviour
+{
+    [Header("Stadium")]
+    public float pitchWidth = 68f;
+    public float pitchLength = 105f;
+
+    [Header("Stand Design")]
+    public int rows = 12;
+    public float rowHeight = 0.65f;
+    public float rowDepth = 1.25f;
+    public float standGap = 5f;
+
+    [Header("Materials")]
+    public Material concrete;
+    public Material seats;
+
+    void Start()
+    {
+        BuildSideStand(1);
+        BuildSideStand(-1);
+        BuildEndStand(1);
+        BuildEndStand(-1);
+    }
+
+    void BuildSideStand(int side)
+    {
+        for (int row = 0; row < rows; row++)
+        {
+            float height = row * rowHeight;
+            float distance = standGap + row * rowDepth;
+
+            CreateTier(
+                "Side Tier",
+                new Vector3(
+                    side * (pitchWidth / 2f + distance),
+                    height,
+                    0),
+                new Vector3(
+                    rowDepth,
+                    0.5f,
+                    pitchLength + 2f * distance * 0.25f));
+        }
+    }
+
+    void BuildEndStand(int side)
+    {
+        for (int row = 0; row < rows; row++)
+        {
+            float height = row * rowHeight;
+            float distance = standGap + row * rowDepth;
+
+            CreateTier(
+                "End Tier",
+                new Vector3(
+                    0,
+                    height,
+                    side * (pitchLength / 2f + distance)),
+                new Vector3(
+                    pitchWidth + 2f * distance * 0.5f,
+                    0.5f,
+                    rowDepth));
+        }
+    }
+
+    void CreateTier(
+        string name,
+        Vector3 position,
+        Vector3 scale)
+    {
+        GameObject tier = GameObject.CreatePrimitive(
+            PrimitiveType.Cube);
+
+        tier.name = name;
+        tier.transform.SetParent(transform, false);
+        tier.transform.localPosition = position;
+        tier.transform.localScale = scale;
+
+        if (concrete != null)
+            tier.GetComponent<Renderer>().sharedMaterial =
+                concrete;
+    }
+
+    public void BuildSeats()
+    {
+        float xStart = -pitchWidth / 2f - 8f;
+
+        for (int row = 0; row < rows; row++)
+        {
+            for (int seat = 0; seat < 50; seat++)
+            {
+                GameObject chair = GameObject.CreatePrimitive(
+                    PrimitiveType.Cube);
+
+                chair.name = "Stadium Seat";
+                chair.transform.SetParent(transform, false);
+
+                chair.transform.localPosition = new Vector3(
+                    xStart + seat * 1.4f,
+                    row * rowHeight + 0.6f,
+                    pitchLength / 2f + 7f + row * rowDepth);
+
+                chair.transform.localScale =
+                    new Vector3(0.9f, 0.5f, 0.5f);
+
+                if (seats != null)
+                    chair.GetComponent<Renderer>().sharedMaterial =
+                        seats;
+
+                Collider col = chair.GetComponent<Collider>();
+                if (col != null)
+                    Destroy(col);
+            }
+        }
+    }
+}

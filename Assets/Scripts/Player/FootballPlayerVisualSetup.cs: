@@ -1,0 +1,175 @@
+
+using UnityEngine;
+
+[DisallowMultipleComponent]
+public class FootballPlayerVisualSetup : MonoBehaviour
+{
+    [Header("Player Components")]
+    [SerializeField] private Animator playerAnimator;
+    [SerializeField] private SkinnedMeshRenderer[] bodyParts;
+
+    [Header("Team Appearance")]
+    [SerializeField] private Material teamMaterial;
+    [SerializeField] private Material shortsMaterial;
+    [SerializeField] private Material socksMaterial;
+
+    [Header("Performance")]
+    [SerializeField] private bool optimizeForMobile = true;
+
+    private void Awake()
+    {
+        SetupPlayer();
+    }
+
+    public void SetupPlayer()
+    {
+        if (playerAnimator == null)
+            playerAnimator = GetComponentInChildren<Animator>();
+
+        if (playerAnimator != null)
+        {
+            // الحركة يتحكم بها نظام اللاعب
+            playerAnimator.applyRootMotion = false;
+            playerAnimator.updateMode = AnimatorUpdateMode.Normal;
+
+            if (optimizeForMobile)
+                playerAnimator.cullingMode =
+                    AnimatorCullingMode.CullUpdateTransforms;
+        }
+
+        if (bodyParts == null || bodyParts.Length == 0)
+            bodyParts = GetComponentsInChildren<SkinnedMeshRenderer>();
+
+        Debug.Log(
+            "Football Pro 2027: Player visual setup completed."
+        );
+
+        ValidatePlayerModel();
+    }
+
+    public void SetTeamMaterial(Material material)
+    {
+        if (material == null) return;
+
+        teamMaterial = material;
+
+        foreach (SkinnedMeshRenderer part in bodyParts)
+        {
+            if (part == null) continue;
+
+            Material[] materials = part.sharedMaterials;
+
+            for (int i = 0; i < materials.Length; i++)
+            {
+                if (materials[i] != null &&
+                    materials[i].name.ToLower().Contains("shirt"))
+                {
+                    materials[i] = teamMaterial;
+                }
+            }
+
+            part.sharedMaterials = materials;
+        }
+    }
+
+    public void SetAllBodyMaterials(Material material)
+    {
+        if (material == null) return;
+
+        foreach (SkinnedMeshRenderer part in bodyParts)
+        {
+            if (part != null)
+                part.sharedMaterial = material;
+        }
+    }
+
+    public void SetTeamColors(
+        Material shirt,
+        Material shorts,
+        Material socks)
+    {
+        teamMaterial = shirt;
+        shortsMaterial = shorts;
+        socksMaterial = socks;
+
+        ApplyAppearance();
+    }
+
+    private void ApplyAppearance()
+    {
+        if (bodyParts == null) return;
+
+        foreach (SkinnedMeshRenderer part in bodyParts)
+        {
+            if (part == null) continue;
+
+            string partName = part.name.ToLower();
+
+            if (partName.Contains("shirt") ||
+                partName.Contains("jersey"))
+            {
+                if (teamMaterial != null)
+                    part.sharedMaterial = teamMaterial;
+            }
+            else if (partName.Contains("short"))
+            {
+                if (shortsMaterial != null)
+                    part.sharedMaterial = shortsMaterial;
+            }
+            else if (partName.Contains("sock"))
+            {
+                if (socksMaterial != null)
+                    part.sharedMaterial = socksMaterial;
+            }
+        }
+    }
+
+    public bool ValidatePlayerModel()
+    {
+        bool valid = true;
+
+        if (playerAnimator == null)
+        {
+            Debug.LogWarning(
+                "Player Animator is missing.", this
+            );
+            valid = false;
+        }
+        else if (playerAnimator.avatar == null ||
+                 !playerAnimator.avatar.isValid)
+        {
+            Debug.LogWarning(
+                "Player Avatar is missing or invalid.", this
+            );
+            valid = false;
+        }
+
+        if (bodyParts == null || bodyParts.Length == 0)
+        {
+            Debug.LogWarning(
+                "No SkinnedMeshRenderer found. " +
+                "The model may not have a skinned body.",
+                this
+            );
+            valid = false;
+        }
+
+        foreach (SkinnedMeshRenderer part in bodyParts)
+        {
+            if (part == null) continue;
+
+            if (part.sharedMesh == null ||
+                part.bones == null ||
+                part.bones.Length == 0)
+            {
+                Debug.LogWarning(
+                    "Missing mesh or skeleton on: " + part.name,
+                    part
+                );
+                valid = false;
+            }
+        }
+
+        return valid;
+    }
+}

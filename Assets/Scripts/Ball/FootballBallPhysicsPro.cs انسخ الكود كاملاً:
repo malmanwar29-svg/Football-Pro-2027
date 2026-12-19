@@ -1,0 +1,118 @@
+
+using UnityEngine;
+
+[RequireComponent(typeof(Rigidbody))]
+public class FootballBallPhysicsPro : MonoBehaviour
+{
+    [Header("Ball Physics")]
+    public float mass = 0.43f;
+    public float rollingResistance = 0.18f;
+    public float airResistance = 0.025f;
+    public float bounce = 0.48f;
+
+    [Header("Shooting")]
+    public float shotPower = 23f;
+    public float shotLift = 0.12f;
+    public float curvePower = 5f;
+
+    [Header("Passing")]
+    public float passPower = 11f;
+    public float passLift = 0.025f;
+
+    [Header("Spin")]
+    public float shotSpin = 12f;
+    public float maxSpin = 22f;
+
+    private Rigidbody rb;
+    private Vector3 curveDirection;
+    private float curveStrength;
+    private bool curveActive;
+
+    private void Awake()
+    {
+        rb = GetComponent<Rigidbody>();
+
+        rb.mass = mass;
+        rb.linearDamping = airResistance;
+        rb.angularDamping = rollingResistance;
+        rb.interpolation = RigidbodyInterpolation.Interpolate;
+        rb.collisionDetectionMode =
+            CollisionDetectionMode.ContinuousDynamic;
+    }
+
+    private void FixedUpdate()
+    {
+        if (curveActive && rb.linearVelocity.sqrMagnitude > 1f)
+        {
+            Vector3 curveForce =
+                curveDirection * curveStrength;
+
+            rb.AddForce(curveForce, ForceMode.Acceleration);
+        }
+    }
+
+    public void Shoot(Vector3 direction, float power = 1f)
+    {
+        Kick(direction, shotPower * power, shotLift,
+             shotSpin, true);
+    }
+
+    public void Pass(Vector3 direction, float power = 1f)
+    {
+        Kick(direction, passPower * power, passLift,
+             2f, false);
+    }
+
+    public void Kick(
+        Vector3 direction,
+        float force,
+        float lift,
+        float spin,
+        bool curved)
+    {
+        if (direction.sqrMagnitude < 0.001f)
+            return;
+
+        direction.Normalize();
+
+        rb.linearVelocity = Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
+
+        Vector3 finalDirection =
+            (direction + Vector3.up * lift).normalized;
+
+        rb.AddForce(
+            finalDirection * force,
+            ForceMode.Impulse
+        );
+
+        Vector3 side =
+            Vector3.Cross(Vector3.up, direction).normalized;
+
+        rb.AddTorque(
+            side * Mathf.Clamp(spin, -maxSpin, maxSpin),
+            ForceMode.Impulse
+        );
+
+        curveDirection = side;
+        curveStrength = curved ? curvePower : 0f;
+        curveActive = curved;
+    }
+
+    public void StopBall()
+    {
+        rb.linearVelocity = Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
+        curveActive = false;
+    }
+
+    public float GetBallSpeed()
+    {
+        return rb.linearVelocity.magnitude;
+    }
+
+    public Rigidbody GetRigidbody()
+    {
+        return rb;
+    }
+}

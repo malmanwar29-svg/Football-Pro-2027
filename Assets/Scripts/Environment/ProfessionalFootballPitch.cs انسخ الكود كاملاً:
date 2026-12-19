@@ -1,0 +1,441 @@
+
+using UnityEngine;
+
+[RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
+public class ProfessionalFootballPitch : MonoBehaviour
+{
+    [Header("Pitch Dimensions")]
+    public float width = 68f;
+    public float length = 105f;
+    public float grassThickness = 0.15f;
+
+    [Header("Markings")]
+    public float lineWidth = 0.12f;
+    public float centerCircleRadius = 9.15f;
+    public float cornerRadius = 1f;
+
+    [Header("Penalty Areas")]
+    public float penaltyWidth = 40.32f;
+    public float penaltyDepth = 16.5f;
+    public float goalAreaWidth = 18.32f;
+    public float goalAreaDepth = 5.5f;
+    public float penaltySpotDistance = 11f;
+
+    [Header("Goal")]
+    public float goalWidth = 7.32f;
+    public float goalHeight = 2.44f;
+    public float goalDepth = 2f;
+    public float postThickness = 0.13f;
+
+    [Header("Materials")]
+    public Material grassDark;
+    public Material grassLight;
+    public Material whiteLines;
+    public Material goalMaterial;
+
+    void Start()
+    {
+        BuildPitch();
+    }
+
+    void BuildPitch()
+    {
+        CreateGrassMesh();
+        CreateBoundaryLines();
+        CreateCenterMarkings();
+        CreatePenaltyMarkings();
+        CreateCornerArcs();
+        CreateGoals();
+    }
+
+    // إنشاء العشب المخطط
+    void CreateGrassMesh()
+    {
+        int stripes = 14;
+
+        Mesh mesh = new Mesh();
+        mesh.name = "Professional Grass Mesh";
+
+        Vector3[] vertices = new Vector3[stripes * 4];
+        int[] darkTriangles = new int[stripes * 6];
+        int[] lightTriangles = new int[stripes * 6];
+
+        for (int i = 0; i < stripes; i++)
+        {
+            float z1 = -length / 2f + length * i / stripes;
+            float z2 = -length / 2f + length * (i + 1) / stripes;
+
+            int v = i * 4;
+
+            vertices[v] = new Vector3(-width / 2f, 0, z1);
+            vertices[v + 1] = new Vector3(width / 2f, 0, z1);
+            vertices[v + 2] = new Vector3(-width / 2f, 0, z2);
+            vertices[v + 3] = new Vector3(width / 2f, 0, z2);
+
+            int t = i * 6;
+            int[] target = i % 2 == 0
+                ? darkTriangles : lightTriangles;
+
+            target[t] = v;
+            target[t + 1] = v + 2;
+            target[t + 2] = v + 1;
+
+            target[t + 3] = v + 1;
+            target[t + 4] = v + 2;
+            target[t + 5] = v + 3;
+        }
+
+        mesh.vertices = vertices;
+        mesh.subMeshCount = 2;
+        mesh.SetTriangles(darkTriangles, 0);
+        mesh.SetTriangles(lightTriangles, 1);
+        mesh.RecalculateNormals();
+
+        GetComponent<MeshFilter>().sharedMesh = mesh;
+
+        MeshRenderer renderer = GetComponent<MeshRenderer>();
+
+        renderer.materials = new Material[]
+        {
+            GetMaterial(grassDark, new Color(0.04f, 0.30f, 0.09f)),
+            GetMaterial(grassLight, new Color(0.08f, 0.43f, 0.13f))
+        };
+
+        MeshCollider collider = GetComponent<MeshCollider>();
+        if (collider == null)
+            collider = gameObject.AddComponent<MeshCollider>();
+
+        collider.sharedMesh = mesh;
+    }
+
+    // رسم الخطوط باستخدام LineRenderer
+    void DrawLine(string objectName, Vector3[] points, bool loop = false)
+    {
+        GameObject lineObject = new GameObject(objectName);
+        lineObject.transform.SetParent(transform, false);
+
+        LineRenderer line = lineObject.AddComponent<LineRenderer>();
+
+        line.useWorldSpace = false;
+        line.loop = loop;
+        line.positionCount = points.Length;
+        line.SetPositions(points);
+
+        line.startWidth = lineWidth;
+        line.endWidth = lineWidth;
+
+        line.numCapVertices = 2;
+        line.numCornerVertices = 2;
+
+        line.material = GetMaterial(
+            whiteLines, Color.white);
+
+        line.shadowCastingMode =
+            UnityEngine.Rendering.ShadowCastingMode.Off;
+
+        line.receiveShadows = false;
+    }
+
+    void DrawRectangle(
+        string name,
+        float x,
+        float z,
+        float rectWidth,
+        float rectLength)
+    {
+        float y = 0.025f;
+
+        Vector3[] points =
+        {
+            new Vector3(x - rectWidth / 2f, y, z - rectLength / 2f),
+            new Vector3(x + rectWidth / 2f, y, z - rectLength / 2f),
+            new Vector3(x + rectWidth / 2f, y, z + rectLength / 2f),
+            new Vector3(x - rectWidth / 2f, y, z + rectLength / 2f)
+        };
+
+        DrawLine(name, points, true);
+    }
+
+    void DrawCircle(string name, Vector3 center, float radius)
+    {
+        int segments = 80;
+        Vector3[] points = new Vector3[segments];
+
+        for (int i = 0; i < segments; i++)
+        {
+            float angle = i * Mathf.PI * 2f / segments;
+
+            points[i] = center + new Vector3(
+                Mathf.Cos(angle) * radius,
+                0,
+                Mathf.Sin(angle) * radius
+            );
+        }
+
+        DrawLine(name, points, true);
+    }
+
+    void DrawArc(
+        string name,
+        Vector3 center,
+        float radius,
+        float startAngle,
+        float endAngle)
+    {
+        int segments = 24;
+        Vector3[] points = new Vector3[segments + 1];
+
+        for (int i = 0; i <= segments; i++)
+        {
+            float angle = Mathf.Lerp(
+                startAngle, endAngle, i / (float)segments);
+
+            float radians = angle * Mathf.Deg2Rad;
+
+            points[i] = center + new Vector3(
+                Mathf.Cos(radians) * radius,
+                0,
+                Mathf.Sin(radians) * radius
+            );
+        }
+
+        DrawLine(name, points);
+    }
+
+    void CreateBoundaryLines()
+    {
+        DrawRectangle(
+            "Outer Field Boundary",
+            0, 0, width, length);
+    }
+
+    void CreateCenterMarkings()
+    {
+        DrawLine("Halfway Line", new Vector3[]
+        {
+            new Vector3(-width / 2f, 0.025f, 0),
+            new Vector3(width / 2f, 0.025f, 0)
+        });
+
+        DrawCircle(
+            "Center Circle",
+            new Vector3(0, 0.025f, 0),
+            centerCircleRadius);
+
+        DrawCircle(
+            "Center Spot",
+            new Vector3(0, 0.025f, 0),
+            0.18f);
+    }
+
+    void CreatePenaltyMarkings()
+    {
+        foreach (float sign in new float[] { -1f, 1f })
+        {
+            float goalZ = sign * length / 2f;
+
+            float penaltyCenterZ =
+                goalZ - sign * penaltyDepth / 2f;
+
+            float goalAreaCenterZ =
+                goalZ - sign * goalAreaDepth / 2f;
+
+            DrawRectangle(
+                "Penalty Area " + sign,
+                0,
+                penaltyCenterZ,
+                penaltyWidth,
+                penaltyDepth);
+
+            DrawRectangle(
+                "Goal Area " + sign,
+                0,
+                goalAreaCenterZ,
+                goalAreaWidth,
+                goalAreaDepth);
+
+            float spotZ =
+                goalZ - sign * penaltySpotDistance;
+
+            DrawCircle(
+                "Penalty Spot " + sign,
+                new Vector3(0, 0.025f, spotZ),
+                0.18f);
+
+            // قوس منطقة الجزاء
+            DrawArc(
+                "Penalty Arc " + sign,
+                new Vector3(0, 0.025f, spotZ),
+                9.15f,
+                sign == 1 ? 205f : 25f,
+                sign == 1 ? 335f : 155f);
+        }
+    }
+
+    void CreateCornerArcs()
+    {
+        float halfW = width / 2f;
+        float halfL = length / 2f;
+
+        DrawArc("Corner Top Right",
+            new Vector3(halfW, 0.025f, halfL),
+            cornerRadius, 180, 270);
+
+        DrawArc("Corner Top Left",
+            new Vector3(-halfW, 0.025f, halfL),
+            cornerRadius, 270, 360);
+
+        DrawArc("Corner Bottom Right",
+            new Vector3(halfW, 0.025f, -halfL),
+            cornerRadius, 90, 180);
+
+        DrawArc("Corner Bottom Left",
+            new Vector3(-halfW, 0.025f, -halfL),
+            cornerRadius, 0, 90);
+    }
+
+    // إنشاء الأعمدة والعارضة والشبكة
+    void CreateGoals()
+    {
+        CreateGoal(1);
+        CreateGoal(-1);
+    }
+
+    void CreateGoal(int direction)
+    {
+        float z = direction * length / 2f;
+
+        CreateGoalPost(
+            "Goal Left",
+            new Vector3(-goalWidth / 2f, goalHeight / 2f, z),
+            new Vector3(postThickness, goalHeight, postThickness));
+
+        CreateGoalPost(
+            "Goal Right",
+            new Vector3(goalWidth / 2f, goalHeight / 2f, z),
+            new Vector3(postThickness, goalHeight, postThickness));
+
+        CreateGoalPost(
+            "Goal Crossbar",
+            new Vector3(0, goalHeight, z),
+            new Vector3(goalWidth, postThickness, postThickness));
+
+        CreateNet(direction);
+    }
+
+    void CreateGoalPost(
+        string name,
+        Vector3 position,
+        Vector3 scale)
+    {
+        GameObject post = GameObject.CreatePrimitive(
+            PrimitiveType.Cube);
+
+        post.name = name;
+        post.transform.SetParent(transform, false);
+        post.transform.localPosition = position;
+        post.transform.localScale = scale;
+
+        post.GetComponent<Renderer>().material =
+            GetMaterial(goalMaterial, Color.white);
+    }
+
+    void CreateNet(int direction)
+    {
+        float backZ =
+            direction * (length / 2f + goalDepth);
+
+        float frontZ = direction * length / 2f;
+
+        // سقف الشبكة
+        DrawNetLine("Net Roof",
+            new Vector3(-goalWidth / 2f, goalHeight, frontZ),
+            new Vector3(goalWidth / 2f, goalHeight, frontZ),
+            0.025f);
+
+        DrawNetLine("Net Back Bar",
+            new Vector3(-goalWidth / 2f, goalHeight, backZ),
+            new Vector3(goalWidth / 2f, goalHeight, backZ),
+            0.025f);
+
+        // جوانب الشبكة وسقفها
+        for (int i = 0; i <= 8; i++)
+        {
+            float x = Mathf.Lerp(
+                -goalWidth / 2f,
+                goalWidth / 2f,
+                i / 8f);
+
+            DrawNetLine("Net Vertical",
+                new Vector3(x, 0, frontZ),
+                new Vector3(x, goalHeight, backZ),
+                0.025f);
+        }
+
+        for (int i = 0; i <= 5; i++)
+        {
+            float y = goalHeight * i / 5f;
+
+            DrawNetLine("Net Horizontal",
+                new Vector3(-goalWidth / 2f, y, backZ),
+                new Vector3(goalWidth / 2f, y, backZ),
+                0.025f);
+        }
+
+        for (int i = 0; i <= 4; i++)
+        {
+            float y = goalHeight * i / 4f;
+
+            DrawNetLine("Net Side",
+                new Vector3(-goalWidth / 2f, y, frontZ),
+                new Vector3(-goalWidth / 2f, y, backZ),
+                0.025f);
+
+            DrawNetLine("Net Side",
+                new Vector3(goalWidth / 2f, y, frontZ),
+                new Vector3(goalWidth / 2f, y, backZ),
+                0.025f);
+        }
+    }
+
+    void DrawNetLine(
+        string name,
+        Vector3 start,
+        Vector3 end,
+        float thickness)
+    {
+        GameObject obj = new GameObject(name);
+        obj.transform.SetParent(transform, false);
+
+        LineRenderer line = obj.AddComponent<LineRenderer>();
+
+        line.useWorldSpace = false;
+        line.positionCount = 2;
+        line.SetPosition(0, start);
+        line.SetPosition(1, end);
+
+        line.startWidth = thickness;
+        line.endWidth = thickness;
+        line.material = GetMaterial(
+            goalMaterial, Color.white);
+
+        line.shadowCastingMode =
+            UnityEngine.Rendering.ShadowCastingMode.Off;
+    }
+
+    Material GetMaterial(Material original, Color fallback)
+    {
+        if (original != null)
+            return original;
+
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+
+        if (shader == null)
+            shader = Shader.Find("Standard");
+
+        Material material = new Material(shader);
+        material.color = fallback;
+
+        return material;
+    }
+}

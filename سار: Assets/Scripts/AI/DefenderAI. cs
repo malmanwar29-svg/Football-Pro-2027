@@ -1,0 +1,70 @@
+
+using UnityEngine;
+
+public class DefenderAI : MonoBehaviour
+{
+    public Transform ball;
+    public Transform opponent;
+    public float runSpeed = 5.5f;
+    public float rotationSpeed = 9f;
+    public float tackleDistance = 1.5f;
+    public float pressureDistance = 12f;
+
+    private float nextTackleTime;
+
+    void Update()
+    {
+        if (ball == null || opponent == null) return;
+
+        Vector3 target = ball.position;
+        target.y = transform.position.y;
+
+        float distance = Vector3.Distance(
+            transform.position, ball.position);
+
+        if (distance > pressureDistance)
+        {
+            Vector3 defensivePosition =
+                opponent.position + Vector3.back * 3f;
+            defensivePosition.y = transform.position.y;
+            target = defensivePosition;
+        }
+
+        transform.position = Vector3.MoveTowards(
+            transform.position,
+            target,
+            runSpeed * Time.deltaTime);
+
+        Vector3 direction = target - transform.position;
+
+        if (direction.sqrMagnitude > 0.01f)
+        {
+            Quaternion rotation = Quaternion.LookRotation(direction);
+            transform.rotation = Quaternion.Slerp(
+                transform.rotation,
+                rotation,
+                rotationSpeed * Time.deltaTime);
+        }
+
+        TryTackle(distance);
+    }
+
+    void TryTackle(float distance)
+    {
+        if (distance > tackleDistance ||
+            Time.time < nextTackleTime) return;
+
+        nextTackleTime = Time.time + 1.2f;
+
+        FootballBall footballBall =
+            ball.GetComponent<FootballBall>();
+
+        if (footballBall != null)
+        {
+            Vector3 direction =
+                (transform.forward + Vector3.up * 0.08f).normalized;
+
+            footballBall.Kick(direction, false);
+        }
+    }
+}

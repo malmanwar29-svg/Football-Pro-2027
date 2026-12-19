@@ -1,0 +1,6 @@
+FootballPro2027/
+└── Assets/
+    └── Scripts/
+        ├── PlayerController.cs
+        ├── FootballBall.cs
+        └── FootballCamera.cs

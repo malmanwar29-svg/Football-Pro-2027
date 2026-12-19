@@ -1,0 +1,68 @@
+
+using UnityEngine;
+
+public class StadiumAdvertising : MonoBehaviour
+{
+    public Material[] advertisingMaterials;
+
+    public float pitchWidth = 68f;
+    public float pitchLength = 105f;
+
+    void Start()
+    {
+        CreateBoards();
+    }
+
+    void CreateBoards()
+    {
+        CreateBoardLine(
+            new Vector3(0, 0.8f, pitchLength / 2f + 2f),
+            pitchWidth);
+
+        CreateBoardLine(
+            new Vector3(0, 0.8f, -pitchLength / 2f - 2f),
+            pitchWidth);
+
+        CreateBoardLine(
+            new Vector3(pitchWidth / 2f + 2f, 0.8f, 0),
+            pitchLength);
+
+        CreateBoardLine(
+            new Vector3(-pitchWidth / 2f - 2f, 0.8f, 0),
+            pitchLength);
+    }
+
+    void CreateBoardLine(Vector3 center, float totalLength)
+    {
+        int count = Mathf.Max(1, Mathf.FloorToInt(totalLength / 9f));
+
+        for (int i = 0; i < count; i++)
+        {
+            GameObject board = GameObject.CreatePrimitive(
+                PrimitiveType.Cube);
+
+            board.name = "LED Advertising Board";
+            board.transform.SetParent(transform, false);
+
+            float offset = (i - (count - 1) / 2f) * 9f;
+
+            Vector3 position = center;
+            position.x += center.z == 0 ? 0 : offset;
+            position.z += center.x == 0 ? 0 : offset;
+
+            board.transform.localPosition = position;
+            board.transform.localScale =
+                new Vector3(center.z == 0 ? 0.3f : 8f,
+                             1f,
+                             center.x == 0 ? 0.3f : 0.3f);
+
+            if (advertisingMaterials != null &&
+                advertisingMaterials.Length > 0)
+            {
+                board.GetComponent<Renderer>().sharedMaterial =
+                    advertisingMaterials[
+                        i % advertisingMaterials.Length];
+            }
+        }
+    }
+}

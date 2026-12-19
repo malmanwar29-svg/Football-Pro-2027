@@ -1,0 +1,167 @@
+
+using UnityEngine;
+
+[RequireComponent(typeof(CharacterController))]
+public class FootballPlayerMovementPro : MonoBehaviour
+{
+    [Header("Movement")]
+    public float walkSpeed = 4.5f;
+    public float runSpeed = 7f;
+    public float sprintSpeed = 9f;
+    public float acceleration = 14f;
+    public float rotationSpeed = 12f;
+
+    [Header("Direction")]
+    public Transform cameraTransform;
+    public bool cameraRelative = true;
+
+    [Header("Animation")]
+    public Animator animator;
+    public float animationDamp = 0.12f;
+
+    [Header("Physics")]
+    public float gravity = -20f;
+    public float groundOffset = -2f;
+
+    private CharacterController controller;
+    private Vector2 input;
+    private Vector3 velocity;
+    private Vector3 currentMove;
+    private bool sprinting;
+
+    private static readonly int SpeedHash =
+        Animator.StringToHash("Speed");
+
+    private static readonly int SprintHash =
+        Animator.StringToHash("Sprint");
+
+    private static readonly int DirectionHash =
+        Animator.StringToHash("Direction");
+
+    private void Awake()
+    {
+        controller = GetComponent<CharacterController>();
+
+        if (animator == null)
+            animator = GetComponentInChildren<Animator>();
+    }
+
+    private void Update()
+    {
+        UpdateMovement();
+        UpdateGravity();
+        UpdateAnimation();
+    }
+
+    public void SetMoveInput(Vector2 value)
+    {
+        input = Vector2.ClampMagnitude(value, 1f);
+    }
+
+    public void SetSprint(bool value)
+    {
+        sprinting = value;
+    }
+
+    private void UpdateMovement()
+    {
+        Vector3 direction = new Vector3(
+            input.x, 0f, input.y
+        );
+
+        if (cameraRelative && cameraTransform != null)
+        {
+            Vector3 forward = cameraTransform.forward;
+            Vector3 right = cameraTransform.right;
+
+            forward.y = 0f;
+            right.y = 0f;
+
+            forward.Normalize();
+            right.Normalize();
+
+            direction = forward * input.y +
+                        right * input.x;
+        }
+
+        direction = Vector3.ClampMagnitude(direction, 1f);
+
+        float targetSpeed = 0f;
+
+        if (direction.sqrMagnitude > 0.01f)
+        {
+            targetSpeed = sprinting
+                ? sprintSpeed
+                : runSpeed;
+        }
+
+        Vector3 targetMove = direction * targetSpeed;
+
+        currentMove = Vector3.MoveTowards(
+            currentMove,
+            targetMove,
+            acceleration * Time.deltaTime
+        );
+
+        if (direction.sqrMagnitude > 0.01f)
+        {
+            Quaternion targetRotation =
+                Quaternion.LookRotation(direction);
+
+            transform.rotation = Quaternion.Slerp(
+                transform.rotation,
+                targetRotation,
+                rotationSpeed * Time.deltaTime
+            );
+        }
+
+        controller.Move(
+            currentMove * Time.deltaTime
+        );
+    }
+
+    private void UpdateGravity()
+    {
+        if (controller.isGrounded && velocity.y < 0f)
+            velocity.y = groundOffset;
+
+        velocity.y += gravity * Time.deltaTime;
+
+        controller.Move(
+            Vector3.up * velocity.y * Time.deltaTime
+        );
+    }
+
+    private void UpdateAnimation()
+    {
+        if (animator == null) return;
+
+        float normalizedSpeed =
+            currentMove.magnitude / sprintSpeed;
+
+        animator.SetFloat(
+            SpeedHash,
+            normalizedSpeed,
+            animationDamp,
+            Time.deltaTime
+        );
+
+        animator.SetBool(
+            SprintHash,
+            sprinting && normalizedSpeed > 0.5f
+        );
+
+        animator.SetFloat(
+            DirectionHash,
+            input.x,
+            animationDamp,
+            Time.deltaTime
+        );
+    }
+
+    public void StopMovement()
+    {
+        input = Vector2.zero;
+        sprinting = false;
+    }
+}

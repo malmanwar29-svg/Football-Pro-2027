@@ -1,0 +1,57 @@
+
+using UnityEngine;
+
+[RequireComponent(typeof(CharacterController))]
+public class PlayerController : MonoBehaviour
+{
+    public float moveSpeed = 5.5f;
+    public float sprintSpeed = 8.5f;
+    public float rotationSpeed = 12f;
+
+    private CharacterController controller;
+    private Vector3 movement;
+    private bool sprinting;
+
+    void Awake()
+    {
+        controller = GetComponent<CharacterController>();
+    }
+
+    void Update()
+    {
+        float x = Input.GetAxis("Horizontal");
+        float z = Input.GetAxis("Vertical");
+
+        movement = new Vector3(x, 0, z);
+
+        if (movement.magnitude > 1f)
+            movement.Normalize();
+
+        if (movement.sqrMagnitude > 0.01f)
+        {
+            Quaternion targetRotation =
+                Quaternion.LookRotation(movement);
+
+            transform.rotation = Quaternion.Slerp(
+                transform.rotation,
+                targetRotation,
+                rotationSpeed * Time.deltaTime
+            );
+        }
+
+        float speed = sprinting ? sprintSpeed : moveSpeed;
+
+        controller.Move(
+            movement * speed * Time.deltaTime
+        );
+
+        controller.Move(
+            Vector3.down * 9.81f * Time.deltaTime
+        );
+    }
+
+    public void SetSprint(bool enabled)
+    {
+        sprinting = enabled;
+    }
+}

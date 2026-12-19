@@ -1,0 +1,133 @@
+
+using UnityEngine;
+
+public class FootballPitch : MonoBehaviour
+{
+    [Header("Pitch Dimensions")]
+    public float width = 68f;
+    public float length = 105f;
+    public float grassHeight = 0.15f;
+
+    [Header("Materials")]
+    public Material grassMaterial;
+    public Material lineMaterial;
+
+    [Header("Pitch Details")]
+    public float lineWidth = 0.12f;
+
+    void Start()
+    {
+        CreateGrass();
+        CreateLines();
+        CreateCenterCircle();
+        CreatePenaltyAreas();
+    }
+
+    void CreateGrass()
+    {
+        GameObject grass = GameObject.CreatePrimitive(
+            PrimitiveType.Plane);
+
+        grass.name = "Realistic Football Grass";
+        grass.transform.SetParent(transform);
+        grass.transform.localPosition =
+            new Vector3(0, grassHeight, 0);
+
+        grass.transform.localScale =
+            new Vector3(width / 10f, 1, length / 10f);
+
+        if (grassMaterial != null)
+            grass.GetComponent<Renderer>().material =
+                grassMaterial;
+    }
+
+    void CreateLine(
+        string lineName,
+        Vector3 position,
+        Vector3 scale)
+    {
+        GameObject line = GameObject.CreatePrimitive(
+            PrimitiveType.Cube);
+
+        line.name = lineName;
+        line.transform.SetParent(transform);
+        line.transform.localPosition = position;
+        line.transform.localScale = scale;
+
+        if (lineMaterial != null)
+            line.GetComponent<Renderer>().material =
+                lineMaterial;
+
+        Collider col = line.GetComponent<Collider>();
+        if (col != null)
+            Destroy(col);
+    }
+
+    void CreateLines()
+    {
+        float y = grassHeight + 0.015f;
+
+        CreateLine("Touchline Left",
+            new Vector3(-width / 2, y, 0),
+            new Vector3(lineWidth, 0.02f, length));
+
+        CreateLine("Touchline Right",
+            new Vector3(width / 2, y, 0),
+            new Vector3(lineWidth, 0.02f, length));
+
+        CreateLine("Goal Line Top",
+            new Vector3(0, y, length / 2),
+            new Vector3(width, 0.02f, lineWidth));
+
+        CreateLine("Goal Line Bottom",
+            new Vector3(0, y, -length / 2),
+            new Vector3(width, 0.02f, lineWidth));
+
+        CreateLine("Halfway Line",
+            new Vector3(0, y, 0),
+            new Vector3(width, 0.02f, lineWidth));
+    }
+
+    void CreateCenterCircle()
+    {
+        GameObject circle = GameObject.CreatePrimitive(
+            PrimitiveType.Cylinder);
+
+        circle.name = "Center Circle";
+        circle.transform.SetParent(transform);
+
+        circle.transform.localPosition =
+            new Vector3(0, grassHeight + 0.02f, 0);
+
+        circle.transform.localScale =
+            new Vector3(18.3f, 0.01f, 18.3f);
+
+        if (lineMaterial != null)
+            circle.GetComponent<Renderer>().material =
+                lineMaterial;
+
+        Collider col = circle.GetComponent<Collider>();
+        if (col != null)
+            Destroy(col);
+    }
+
+    void CreatePenaltyAreas()
+    {
+        float areaWidth = 40.3f;
+        float areaDepth = 16.5f;
+        float y = grassHeight + 0.025f;
+
+        foreach (float sign in new float[] { -1f, 1f })
+        {
+            float z = sign * (length / 2f - areaDepth / 2f);
+
+            CreateLine("Penalty Left",
+                new Vector3(-areaWidth / 2, y, z),
+                new Vector3(lineWidth, 0.02f, areaDepth));
+
+            CreateLine("Penalty Right",
+                new Vector3(areaWidth / 2, y, z),
+                new Vector3(lineWidth, 0.02f, areaDepth));
+        }
+    }
+}

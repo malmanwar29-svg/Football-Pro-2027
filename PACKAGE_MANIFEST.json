@@ -1,0 +1,19 @@
+{
+  "package": "Football Pro 2027 Master Source Pack",
+  "version": "V19",
+  "unity": "Unity 6",
+  "type": "C# source package",
+  "files": [
+    "Assets/Scripts/FootballPro2027/Core/MatchManagerV19.cs",
+    "Assets/Scripts/FootballPro2027/Gameplay/PlayerMotorV19.cs",
+    "Assets/Scripts/FootballPro2027/Gameplay/BallControllerV19.cs",
+    "Assets/Scripts/FootballPro2027/Gameplay/PlayerBallActionsV19.cs",
+    "Assets/Scripts/FootballPro2027/AI/TeamSupportAIv19.cs",
+    "Assets/Scripts/FootballPro2027/AI/GoalkeeperBasicAIv19.cs",
+    "Assets/Scripts/FootballPro2027/Camera/FootballBroadcastCameraV19.cs",
+    "Assets/Scripts/FootballPro2027/Mobile/MobileInputBridgeV19.cs",
+    "Assets/Scripts/FootballPro2027/Environment/GoalTriggerV19.cs",
+    "Assets/Scripts/FootballPro2027/UI/MatchHUDV19.cs",
+    "README_AR_V19.txt"
+  ]
+}
